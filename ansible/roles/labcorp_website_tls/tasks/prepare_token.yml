@@ -1,0 +1,32 @@
+---
+- name: Manage website certificate approval token
+  tags:
+    - website_tls_token
+  block:
+    - name: WEBTLS-005 | Generate website enrollment token on controller
+      become: false
+      no_log: true
+      diff: false
+      ansible.builtin.command:
+        argv:
+          - step
+          - ca
+          - token
+          - "{{ website_tls_common_name }}"
+          - --san
+          - "{{ website_tls_dns_san_name }}"
+          - --provisioner
+          - "{{ website_tls_provisioner_name }}"
+          - --key
+          - "{{ website_tls_provisioner_directory }}/provisioner_private.jwe"
+          - --provisioner-password-file
+          - "{{ website_tls_provisioner_directory }}/provisioner_key_passphrase"
+          - --ca-url
+          - "{{ website_tls_ca_url }}"
+          - --root
+          - "{{ website_tls_controller_root_certificate }}"
+          - --not-after
+          - "{{ website_tls_token_validity }}"
+          - --output-file
+          - "{{ website_tls_provisioner_directory }}/nextcloud_enrollment.jwt"
+          - --force

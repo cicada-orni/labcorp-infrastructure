@@ -1,0 +1,12 @@
+---
+- name: Prepare LabCorp website TLS storage
+  hosts: intranet01
+  gather_facts: true
+  become: true
+  any_errors_fatal: true
+
+  vars_files:
+    - ../../vars/nextcloud_secrets.yml
+
+  roles:
+    - labcorp_website_tls

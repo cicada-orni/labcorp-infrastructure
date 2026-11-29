@@ -25,12 +25,15 @@
           "dns": [
             "intranet01.labcorp.internal",
             "ca01.labcorp.internal"
+          ],
+          "cn": [
+            "LabCorp Nextcloud"
           ]
         },
         "allowWildcardNames": false
       }
     },
-    "provisioners": [
+  "provisioners": [
       {
         "type": "JWK",
         "name": "{{ pki_provisioner_name }}",
