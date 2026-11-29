@@ -1,0 +1,28 @@
+---
+- name: Manage website certificate enrollment
+  tags:
+    - website_tls_enrollment
+  block:
+    - name: WEBTLS-007 | Read enrollment token from website host
+      no_log: true
+      ansible.builtin.slurp:
+        src: "{{ website_tls_directory }}/enrollment.jwt"
+      register: website_tls_token_file
+
+    - name: WEBTLS-008 | Request the website certificate from Smallstep CA
+      no_log: true
+      diff: false
+      ansible.builtin.command:
+        argv:
+          - step
+          - ca
+          - sign
+          - "{{ website_tls_directory }}/website.csr"
+          - "{{ website_tls_directory }}/website.crt"
+          - --token
+          - "{{ website_tls_token_file.content | b64decode }}"
+          - --ca-url
+          - "{{ website_tls_ca_url }}"
+          - --root
+          - "{{ website_tls_directory }}/root_ca.crt"
+        creates: "{{ website_tls_directory }}/website.crt" 

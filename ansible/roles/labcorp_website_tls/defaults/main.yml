@@ -1,0 +1,12 @@
+---
+website_tls_directory: "/etc/pki/tls/labcorp/intranet01"
+website_tls_common_name: "LabCorp Nextcloud"
+website_tls_dns_san_name: "intranet01.labcorp.internal"
+
+# ---------- Controller Task Variables ----------
+
+website_tls_ca_url: "https://ca01.labcorp.internal:9000"
+website_tls_provisioner_name: "labcorp-admin"
+website_tls_provisioner_directory: "/home/faisal/labcorp-pki-provisioner"
+website_tls_controller_root_certificate: "/home/faisal/labcorp-pki-transfer/ca01/root_ca.crt"
+website_tls_token_validity: "30m"

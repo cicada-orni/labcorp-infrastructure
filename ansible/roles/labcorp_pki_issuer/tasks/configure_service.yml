@@ -88,10 +88,11 @@
   tags:
     - pki_issuer_firewall
   block:
-    - name: PKIISSUER-018 | Allow controller access to Smallstep CA
+    - name: PKIISSUER-018 | Allow approved sources to access Smallstep CA
       ansible.posix.firewalld:
         zone: public
-        rich_rule: 'rule family="ipv4" source address="10.50.10.10/32" port port="9000" protocol="tcp" accept'
+        rich_rule: 'rule family="ipv4" source address="{{ item }}" port port="9000" protocol="tcp" accept'
         state: enabled
         permanent: true
         immediate: true
+      loop: "{{ pki_issuer_allowed_sources }}"

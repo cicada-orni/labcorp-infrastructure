@@ -1,0 +1,14 @@
+---
+- name: Manage website enrollment token delivery
+  tags:
+    - website_tls_token_delivery
+  block:
+    - name: WEBTLS-006 | Deliver website enrollment token to intranet01
+      no_log: true
+      diff: false
+      ansible.builtin.copy:
+        src: "{{ website_tls_provisioner_directory }}/nextcloud_enrollment.jwt"
+        dest: "{{ website_tls_directory }}/enrollment.jwt"
+        owner: root
+        group: root
+        mode: "0600"

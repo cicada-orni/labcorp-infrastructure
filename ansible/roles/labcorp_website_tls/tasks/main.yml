@@ -1,0 +1,62 @@
+---
+- name: Manage website TLS storage
+  tags:
+    - website_tls_storage
+  block:
+    - name: WEBTLS-001 | Ensure website TLS directory exists
+      ansible.builtin.file:
+        path: "{{ website_tls_directory }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+- name: Manage website TLS key passphrase
+  tags:
+    - website_tls_passphrase
+  block:
+    - name: WEBTLS-002 | Store website-key passphrase
+      no_log: true
+      diff: false
+      ansible.builtin.copy:
+        content: "{{ vault_website_tls_key_passphrase }}"
+        dest: "{{ website_tls_directory }}/website_key_passphrase"
+        owner: root
+        group: root
+        mode: "0600"
+
+- name: Manage website TLS key and certificate request
+  tags:
+    - website_tls_request
+  block:
+    - name: WEBTLS-003 | Create encrypted website key and CSR
+      ansible.builtin.command:
+        argv:
+          - step
+          - certificate
+          - create
+          - "{{ website_tls_common_name }}"
+          - "{{ website_tls_directory }}/website.csr"
+          - "{{ website_tls_directory }}/website.key"
+          - --csr
+          - --san
+          - "{{ website_tls_dns_san_name }}"
+          - --kty
+          - RSA
+          - --size
+          - "4096" 
+          - --password-file
+          - "{{ website_tls_directory }}/website_key_passphrase"
+        creates: "{{ website_tls_directory }}/website.key"
+
+- name: Manage website TLS Root certificate reference
+  tags:
+    - website_tls_root_certificate
+  block:
+    - name: WEBTLS-004 | Copy public Root certificate to website host
+      ansible.builtin.copy:
+        src: /home/faisal/labcorp-pki-transfer/ca01/root_ca.crt
+        dest: "{{ website_tls_directory }}/root_ca.crt"
+        owner: root
+        group: root
+        mode: "0644"

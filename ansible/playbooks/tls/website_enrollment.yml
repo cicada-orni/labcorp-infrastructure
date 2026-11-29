@@ -1,0 +1,30 @@
+---
+- name: Generate LabCorp website enrollment approval
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  any_errors_fatal: true
+
+  tasks:
+    - name: Generate the website approval token on the controller
+      ansible.builtin.import_role:
+        name: labcorp_website_tls
+        tasks_from: prepare_token.yml
+
+- name: Deliver LabCorp website enrollment approval
+  hosts: intranet01
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+
+  tasks:
+    - name: Copy the website approval token to intranet01
+      ansible.builtin.import_role:
+        name: labcorp_website_tls
+        tasks_from: deliver_token.yml
+
+    - name: Enroll the website certificate from intranet01
+      ansible.builtin.import_role:
+        name: labcorp_website_tls
+        tasks_from: enroll_certificate.yml
