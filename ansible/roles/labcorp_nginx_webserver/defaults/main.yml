@@ -1,2 +1,5 @@
 ---
-# defaults file for labcorp_intranet_web
+nginx_webserver_server_name: intranet01.labcorp.internal
+nginx_webserver_tls_certificate_file: "/etc/pki/tls/labcorp/intranet01/website.crt"
+nginx_webserver_tls_private_key_file: "/etc/pki/tls/labcorp/intranet01/website.key"
+nginx_webserver_tls_password_file: "/etc/pki/tls/labcorp/intranet01/website_key_passphrase"
