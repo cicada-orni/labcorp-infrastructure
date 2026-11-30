@@ -44,6 +44,14 @@
         permanent: true
         immediate: true
 
+    - name: NGINX-009 | Allow HTTPS though the host firewall
+      ansible.posix.firewalld:
+        zone: public
+        service: https
+        state: enabled
+        permanent: true
+        immediate: true
+
 - name: Manage Nginx website confiugration
   tags:
     - nginx_config
