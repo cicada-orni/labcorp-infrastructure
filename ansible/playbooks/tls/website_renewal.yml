@@ -1,0 +1,12 @@
+---
+- name: Configure LabCorp website certificate renewal
+  hosts: intranet01
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+
+  tasks:
+    - name: Configure website certificate renewal automation
+      ansible.builtin.import_role:
+        name: labcorp_website_tls
+        tasks_from: configure_renewal.yml

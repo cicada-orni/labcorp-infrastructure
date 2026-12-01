@@ -1,2 +1,4 @@
 ---
-# handlers file for labcorp_website_tls
+- name: Reload systemd for website TLS renewal
+  ansible.builtin.systemd_service:
+    daemon_reload: true
