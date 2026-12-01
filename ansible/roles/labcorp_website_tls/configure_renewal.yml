@@ -1,0 +1,22 @@
+---
+- name: Manage website TLS renewal configuration
+  tags:
+    - website_tls_renewal
+  block:
+    - name: WEBTLS-009 | Install website certificate renwal service
+      ansible.builtin.template:
+        src: labcorp-website-tls-renew.service.j2
+        dest: /etc/systemd/system/labcorp-website-tls-renew.service
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload systemd for website TLS renewal
+
+    - name: WEBTLS-010 | Install website certificate renewal timer
+      ansible.builtin.template:
+        src: labcorp-website-tls-renew.timer.j2
+        dest: /etc/systemd/system/labcorp-website-tls-renew.timer
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload systemd for website TLS renewal

@@ -1,0 +1,22 @@
+[Unit]
+Description=LabCorp Nextcloud certificate renewal
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+TimeoutStartSec=2min
+
+ExecCondition=/usr/bin/step certificate needs-renewal "{{ website_tls_directory }}/website.crt"
+
+ExecStart=/usr/bin/step ca renew \
+    "{{ website_tls_directory }}/website.crt" \
+    "{{ website_tls_directory }}/website.key" \
+    --password-file "{{ website_tls_directory }}/website_key_passphrase" \
+    --ca-url "{{ website_tls_ca_url }}" \
+    --root "{{ website_tls_directory }}/root_ca.crt" \
+    --force
+
+ExecStartPost=/usr/sbin/nginx -t
+ExecStartPost=/usr/bin/systemctl reload nginx.service
