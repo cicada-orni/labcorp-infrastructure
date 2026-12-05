@@ -131,6 +131,7 @@ servers = {
     disk_datastore_id = "local-lvm"
     disk_size_gb      = 20
     on_boot           = false
+    started           = false
   }
 }
 
