@@ -51,6 +51,15 @@ variable "disk" {
   description = "Boot disk configuration for the virtual machine."
 }
 
+variable "data_disk" {
+  type = object({
+    datastore_id = string
+    size_gb      = number
+  })
+  default     = null
+  description = "Optional empty data disk for application files."
+}
+
 variable "network" {
   type = object({
     bridge       = string

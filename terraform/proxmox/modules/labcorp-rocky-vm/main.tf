@@ -39,6 +39,15 @@ resource "proxmox_virtual_environment_vm" "vm" {
     size         = var.disk.size_gb
   }
 
+  dynamic "disk" {
+    for_each = var.data_disk == null ? [] : [var.data_disk]
+    content {
+      datastore_id = disk.value.datastore_id
+      interface    = "scsi1"
+      size         = disk.value.size_gb
+    }
+  }
+
   network_device {
     model        = "virtio"
     bridge       = var.network.bridge

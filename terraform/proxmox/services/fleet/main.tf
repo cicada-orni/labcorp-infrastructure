@@ -7,6 +7,7 @@ module "servers" {
   pool_id   = "labcorp-services"
   on_boot   = each.value.on_boot
   started   = each.value.started
+  data_disk = each.value.data_disk
   network = {
     bridge       = "vmbr0"
     vlan_id      = each.value.vlan_id

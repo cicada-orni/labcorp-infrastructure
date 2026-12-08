@@ -133,6 +133,21 @@ servers = {
     on_boot           = false
     started           = false
   }
-}
 
+  zammad01 = {
+    ipv4_address      = "10.50.20.52"
+    ipv4_gateway      = "10.50.20.1"
+    dns_servers       = ["10.50.20.1"]
+    vlan_id           = 20
+    cores             = 4
+    memory_mb         = 12288
+    disk_datastore_id = "local-lvm"
+    disk_size_gb      = 40
+
+    data_disk = {
+      datastore_id = "local-lvm"
+      size_gb      = 100
+    }
+  }
+}
 dns_domain = "labcorp.internal"
