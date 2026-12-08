@@ -1,0 +1,126 @@
+---
+# =========================================================================
+# Storage validation
+# Purpose: Validate required inputs and inspect target storage before changes.
+# =========================================================================
+- name: Validate storage prerequisites
+  tags:
+    - always
+    - storage_validation
+  block:
+    - name: STORAGE-001 | Verify a device path was supplied
+      ansible.builtin.assert:
+        that:
+          - labcorp_storage_device is not none
+          - labcorp_storage_device is string
+          - labcorp_storage_device != ""
+        fail_msg: "Set labcorp_storage_device to the intended data disk path in this host's inventory variables."
+        success_msg: "Storage device input is a non-empty string."
+
+    - name: STORAGE-002 | Inspect storage device
+      ansible.builtin.stat:
+        path: "{{ labcorp_storage_device }}"
+        follow: true
+      register: labcorp_storage_device_status
+
+    - name: STORAGE-003 | Verify target is an existing block device
+      ansible.builtin.assert:
+        that:
+          - labcorp_storage_device_status.stat.exists
+          - labcorp_storage_device_status.stat.isblk is defined
+          - labcorp_storage_device_status.stat.isblk
+        fail_msg: "Configured storage path is missing or does not resolve to a block device."
+        success_msg: "Configured storage path resolves to an existing block device."
+
+# =========================================================================
+# Storage packages
+# Purpose: Install tools required for partition and filesystem management.
+# =========================================================================
+- name: Manage storage packages
+  tags:
+    - storage_packages
+  block:
+    - name: STORAGE-004 | Ensure partition and XFS tools are installed
+      ansible.builtin.package:
+        name:
+          - parted
+          - xfsprogs
+        state: present
+
+# =========================================================================
+# Storage partition
+# Purpose: Read and manage the intended data-disk partition layout.
+# =========================================================================
+- name: Manage storage partition
+  tags:
+    - storage_partition
+  block:
+    - name: STORAGE-005 | Read existing partition layout
+      community.general.parted:
+        device: "{{ labcorp_storage_device }}"
+        state: info
+        unit: GiB
+      register: labcorp_storage_disk_info
+        
+    - name: STORAGE-006 | Verify supported partition-table format
+      ansible.builtin.assert:
+        that:
+          - labcorp_storage_disk_info.disk.table in ["unknown", "gpt"]
+        fail_msg: "Refusing to change a disk with an unexpected partition-table format."
+        success_msg: "Partition-table format is compatible with this role."
+
+    - name: STORAGE-007 | Ensure GPT data partition exists
+      community.general.parted:
+        device: "{{ labcorp_storage_device }}"
+        label: gpt
+        number: 1
+        name: zammad-data
+        part_start: 1MiB
+        part_end: "100%"
+        state: present
+
+# =========================================================================
+# Storage filesystem
+# Purpose: Create the application filesystem on the data partition.
+# =========================================================================
+- name: Manage storage filesystem
+  tags:
+    - storage_filesystem
+  block:
+    - name: STORAGE-008 | Ensure XFS filesystem exists
+      community.general.filesystem:
+        dev: "{{ labcorp_storage_device }}-part1"
+        fstype: xfs
+        state: present
+        force: false
+
+
+# =========================================================================
+# Storage mount
+# Purpose: Discover the filesystem UUID and manage its persistent mount.
+# =========================================================================
+- name: Manage storage mount
+  tags:
+    - storage_mount
+  block:
+    - name: STORAGE-009 | Read data filesystem UUID
+      ansible.builtin.command:
+        argv:
+          - blkid
+          - -s
+          - UUID
+          - -o
+          - value
+          - "{{ labcorp_storage_device }}-part1"
+      register: labcorp_storage_uuid
+      changed_when: false
+      check_mode: false
+
+    - name: STORAGE-010 | Mount application filesystem persistently
+      ansible.posix.mount:
+        src: "UUID={{ labcorp_storage_uuid.stdout }}"
+        path: /srv/zammad
+        fstype: xfs
+        opts: defaults
+        state: mounted
+
