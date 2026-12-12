@@ -1,2 +1,7 @@
 ---
 labcorp_storage_device: /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1
+labcorp_docker_manage_storage: true
+labcorp_docker_storage_mount: /srv/zammad
+labcorp_docker_data_root: /srv/zammad/docker
+labcorp_docker_containerd_root: /srv/zammad/containerd
+labcorp_docker_storage_uuid: "b777c2c6-44b3-4d12-9822-351814f8bee0"

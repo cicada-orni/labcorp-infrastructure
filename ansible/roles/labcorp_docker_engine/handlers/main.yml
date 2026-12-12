@@ -1,2 +1,14 @@
 ---
-# handlers file for labcorp_docker_engine
+- name: Reload LabCorp systemd units
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: Restart LabCorp containerd
+  ansible.builtin.systemd_service:
+    name: containerd
+    state: restarted
+
+- name: Restart LabCorp Docker
+  ansible.builtin.systemd_service:
+    name: docker
+    state: restarted
