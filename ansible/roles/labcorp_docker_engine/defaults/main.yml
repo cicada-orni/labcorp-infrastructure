@@ -1,2 +1,3 @@
 ---
-# defaults file for labcorp_docker_engine
+# Manage a custom Docker storage location and its mount dependency.
+labcorp_docker_manage_storage: false

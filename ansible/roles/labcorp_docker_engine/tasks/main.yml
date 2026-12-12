@@ -1,4 +1,35 @@
 ---
+# =========================================================================
+# Docker storage validation
+# Purpose: Inspect the required mount before making Docker changes.
+# =========================================================================
+- name: Validate custom Docker storage
+  tags:
+    - always
+    - docker_storage_validation
+  when: labcorp_docker_manage_storage
+  block:
+    - name: DOCKER-010 | Read mounted data filesystem UUID
+      ansible.builtin.command:
+        argv:
+          - findmnt
+          - --mountpoint
+          - "{{ labcorp_docker_storage_mount }}"
+          - --noheadings
+          - --output
+          - UUID
+      register: labcorp_docker_mount_result
+      changed_when: false
+      check_mode: false
+
+    - name: DOCKER-011 | Verify the mounted filesystem identity
+      ansible.builtin.assert:
+        that:
+          - (labcorp_docker_mount_result.stdout | trim) == labcorp_docker_storage_uuid
+        fail_msg: "Unexpected filesystem at the Docker storage mount; refusing to continue."
+        success_msg: "The Docker storage mount uses the expected filesystem UUID."
+
+
 - name: Manage Docker prerequisities
   tags:
     - docker_prerequisities
@@ -47,10 +78,181 @@
           - docker-compose-plugin
         state: present
 
+# =========================================================================
+# Docker data storage
+# Purpose: Prepare custom data directories with persistent SELinux mappings.
+# =========================================================================
+- name: Prepare custom Docker data storage
+  tags:
+    - docker_storage
+  when: labcorp_docker_manage_storage
+  block:
+    - name: DOCKER-012 | Ensure SELinux management dependencies are installed
+      ansible.builtin.package:
+        name:
+          - policycoreutils-python-utils
+          - python3-libselinux
+        state: present
+
+    - name: DOCKER-013 | Preserve Docker SELinux labeling rules at the custom path
+      community.general.sefcontext:
+        target: "{{ labcorp_docker_data_root }}"
+        substitute: /var/lib/docker
+        state: present
+
+    - name: DOCKER-014 | Preserve containerd SELinux labeling rules at the custom path
+      community.general.sefcontext:
+        target: "{{ labcorp_docker_containerd_root }}"
+        substitute: /var/lib/containerd
+        state: present
+
+    - name: DOCKER-015 | Ensure Docker data directory exists
+      ansible.builtin.file:
+        path: "{{ labcorp_docker_data_root }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0710"
+        seuser: _default
+        setype: _default
+
+    - name: DOCKER-016 | Ensure containerd data directory exists
+      ansible.builtin.file:
+        path: "{{ labcorp_docker_containerd_root }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+        seuser: _default
+        setype: _default
+
+# =========================================================================
+# Docker startup dependencies
+# Purpose: Require the data filesystem before either service starts.
+# =========================================================================
+- name: Manage Docker storage startup dependencies
+  tags:
+    - docker_systemd
+  when: labcorp_docker_manage_storage
+  block:
+    - name: DOCKER-017 | Ensure Docker override directory exists
+      ansible.builtin.file:
+        path: /etc/systemd/system/docker.service.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: DOCKER-018 | Ensure containerd override directory exists
+      ansible.builtin.file:
+        path: /etc/systemd/system/containerd.service.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: DOCKER-019 | Install Docker storage mount requirement
+      ansible.builtin.template:
+        src: storage-mount.conf.j2
+        dest: /etc/systemd/system/docker.service.d/storage.conf
+        owner: root
+        group: root
+        mode: "0644"
+      notify:
+        - Reload LabCorp systemd units
+        - Restart LabCorp Docker
+
+    - name: DOCKER-020 | Install containerd storage mount requirement
+      ansible.builtin.template:
+        src: storage-mount.conf.j2
+        dest: /etc/systemd/system/containerd.service.d/storage.conf
+        owner: root
+        group: root
+        mode: "0644"
+      notify:
+        - Reload LabCorp systemd units
+        - Restart LabCorp containerd
+        - Restart LabCorp Docker
+
+
+# =========================================================================
+# Docker configuration
+# Purpose: Configure custom storage for hosts that explicitly enable it.
+# =========================================================================
+
+- name: Manage custom Docker configuration
+  tags:
+    - docker_configuration
+  when: labcorp_docker_manage_storage
+  block:
+    - name: DOCKER-006 | Ensure Docker configuration directory exists
+      ansible.builtin.file:
+        path: /etc/docker
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: DOCKER-007 | Install Docker storage configuration
+      ansible.builtin.template:
+        src: daemon.json.j2
+        dest: /etc/docker/daemon.json
+        owner: root
+        group: root
+        mode: "0644"
+        validate: /usr/bin/dockerd --validate --config-file %s
+      notify: Restart LabCorp Docker
+
+    - name: DOCKER-008 | Ensure containerd configuration directory exists
+      ansible.builtin.file:
+        path: /etc/containerd
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: DOCKER-009 | Install containerd storage configuration
+      ansible.builtin.template:
+        src: containerd-config.toml.j2
+        dest: /etc/containerd/config.toml
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+        validate: /usr/bin/containerd --config %s config dump
+      notify:
+        - Restart LabCorp containerd
+        - Restart LabCorp Docker
+
+# =========================================================================
+# Apply Docker configuration
+# Purpose: Apply pending updates after storage and configuration are ready.
+# =========================================================================
+- name: Apply custom Docker configuration
+  tags:
+    - docker_configuration
+    - docker_systemd
+    - docker_storage
+  when: labcorp_docker_manage_storage
+  block:
+    - name: DOCKER-021 | Apply notified configuration handlers
+      ansible.builtin.meta: flush_handlers
+
+
+# =========================================================================
+# Docker services
+# Purpose: Ensure the required services are running and enabled.
+# =========================================================================
 - name: Manage Docker service
   tags:
     - docker_service
   block:
+    - name: DOCKER-022 | Ensure containerd is running and enabled
+      ansible.builtin.systemd_service:
+        name: containerd
+        state: started
+        enabled: true
+
     - name: DOCKER-005 | Ensure Docker is running and enabled
       ansible.builtin.systemd_service:
         name: docker
